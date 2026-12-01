@@ -1,8 +1,17 @@
 name: Create and publish a Docker image
 
 on:
-  push:
-    branches: ['main']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Select environment"
+        required: true
+        default: "alpha"
+        type: choice
+        options:
+          - alpha
+          - beta
+          - api
 
 env:
   REGISTRY: ghcr.io
@@ -16,6 +25,7 @@ env:
 
 jobs:
   build-and-push-image:
+    if: inputs.environment != 'api' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,16 +58,18 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-      ## Alpha cluster ##
-      - uses: azure/login@v1
-        with:
-          creds: '${{ secrets.AKS_ALPHA_FINT_GITHUB }}'
-
       - uses: azure/use-kubelogin@v1.1
         with:
           kubelogin-version: 'v0.0.26'
 
+      ## Alpha cluster ##
+      - uses: azure/login@v1
+        if: inputs.environment == 'alpha'
+        with:
+          creds: '${{ secrets.AKS_ALPHA_FINT_GITHUB }}'
+
       - name: Set the target Alpha cluster.
+        if: inputs.environment == 'alpha'
         uses: azure/aks-set-context@v3
         with:
           cluster-name: ${{ env.ALPHA_CLUSTER_NAME }}
@@ -66,6 +78,7 @@ jobs:
           use-kubelogin: 'true'
 
       - name: Bake alpha manifests with Kustomize
+        if: inputs.environment == 'alpha'
         uses: azure/k8s-bake@v2
         with:
           renderEngine: 'kustomize'
@@ -73,6 +86,7 @@ jobs:
         id: bake-alpha
 
       - name: Deploy to Alpha
+        if: inputs.environment == 'alpha'
         uses: azure/k8s-deploy@v4.9
         with:
           manifests: ${{ steps.bake-alpha.outputs.manifestsBundle }}
@@ -83,6 +97,7 @@ jobs:
 
       ## API cluster ##
       - name: Bake api manifests with Kustomize
+        if: inputs.environment == 'api'
         uses: azure/k8s-bake@v2
         with:
           renderEngine: 'kustomize'
@@ -90,10 +105,12 @@ jobs:
         id: bake-api
 
       - uses: azure/login@v1
+        if: inputs.environment == 'api'
         with:
           creds: '${{ secrets.AKS_API_FINT_GITHUB }}'
 
       - name: Set the target Api cluster.
+        if: inputs.environment == 'api'
         uses: azure/aks-set-context@v3
         with:
           cluster-name: ${{ env.API_CLUSTER_NAME }}
@@ -102,6 +119,7 @@ jobs:
           use-kubelogin: 'true'
 
       - name: Deploy to Api
+        if: inputs.environment == 'api'
         uses: azure/k8s-deploy@v4.9
         with:
           manifests: ${{ steps.bake-api.outputs.manifestsBundle }}
@@ -112,6 +130,7 @@ jobs:
 
       ## Beta cluster ##
       - name: Bake beta manifests with Kustomize
+        if: inputs.environment == 'beta'
         uses: azure/k8s-bake@v2
         with:
           renderEngine: 'kustomize'
@@ -119,10 +138,12 @@ jobs:
         id: bake-beta
 
       - uses: azure/login@v1
+        if: inputs.environment == 'beta'
         with:
           creds: '${{ secrets.AKS_BETA_FINT_GITHUB }}'
 
       - name: Set the target Beta cluster.
+        if: inputs.environment == 'beta'
         uses: azure/aks-set-context@v3
         with:
           cluster-name: ${{ env.BETA_CLUSTER_NAME }}
@@ -131,6 +152,7 @@ jobs:
           use-kubelogin: 'true'
 
       - name: Deploy to Beta
+        if: inputs.environment == 'beta'
         uses: azure/k8s-deploy@v4.9
         with:
           manifests: ${{ steps.bake-beta.outputs.manifestsBundle }}
