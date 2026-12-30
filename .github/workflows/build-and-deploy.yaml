@@ -65,7 +65,7 @@ jobs:
           kubelogin-version: 'v0.2.22'
 
       ## Alpha cluster ##
-      - uses: azure/login@v3.1.0
+      - uses: azure/login@v3.1.1
         if: inputs.environment == 'alpha'
         with:
           creds: '${{ secrets.AKS_ALPHA_FINT_GITHUB }}'
@@ -106,7 +106,7 @@ jobs:
           kustomizationPath: 'kustomize/overlays/api'
         id: bake-api
 
-      - uses: azure/login@v3.1.0
+      - uses: azure/login@v3.1.1
         if: inputs.environment == 'api'
         with:
           creds: '${{ secrets.AKS_API_FINT_GITHUB }}'
@@ -139,7 +139,7 @@ jobs:
           kustomizationPath: 'kustomize/overlays/beta'
         id: bake-beta
 
-      - uses: azure/login@v3.1.0
+      - uses: azure/login@v3.1.1
         if: inputs.environment == 'beta'
         with:
           creds: '${{ secrets.AKS_BETA_FINT_GITHUB }}'
